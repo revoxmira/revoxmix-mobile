@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#1e293b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>ReVoxMix - Radio Online</title>
+    <link rel="icon" type="image/svg+xml" href="icon.svg">
+    <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="icon" type="image/png" sizes="64x64" href="favicon-64.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="apple-mobile-web-app-title" content="ReVoxMix">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=VT323&family=Tahoma&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --winamp-bg: #0f172a;
+            --winamp-panel: #1e293b;
+            --winamp-border-light: #38bdf8;
+            --winamp-border-dark: #020617;
+            --winamp-text: #00f3ff;
+        }
+        body {
+            font-family: 'Tahoma', sans-serif;
+            background-color: #020617;
+            color: #fff;
+            margin: 0;
+            padding: 0;
+            height: 100%;
+            width: 100%;
+            overflow: hidden;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            touch-action: manipulation;
+        }
+        .winamp-window {
+            background: var(--winamp-bg);
+            border-top: 2px solid var(--winamp-border-light);
+            border-left: 2px solid var(--winamp-border-light);
+            border-right: 2px solid var(--winamp-border-dark);
+            border-bottom: 2px solid var(--winamp-border-dark);
+            box-shadow: inset 1px 1px 0 #000;
+        }
+        .winamp-title-bar {
+            background: linear-gradient(90deg, #4f46e5 0%, #06b6d4 100%);
+            height: 16px;
+            font-size: 10px;
+            font-weight: bold;
+            padding: 0 5px;
+            display: flex;
+            align-items: center;
+            color: #fff;
+            letter-spacing: 1px;
+            text-shadow: 0 0 5px rgba(0, 243, 255, 0.5);
+        }
+        .winamp-lcd {
+            background-color: #000814;
+            border: 1px solid #0ea5e9;
+            color: var(--winamp-text);
+            font-family: 'VT323', monospace;
+            box-shadow: inset 0 0 30px rgba(0, 243, 255, 0.1);
+        }
+        .winamp-btn {
+            background: #1e293b;
+            border-top: 1px solid #38bdf8;
+            border-left: 1px solid #38bdf8;
+            border-right: 2px solid #020617;
+            border-bottom: 2px solid #020617;
+            font-size: 11px;
+            text-transform: uppercase;
+            color: #38bdf8;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            min-height: 32px;
+            transition: all 0.2s ease;
+        }
+        .winamp-btn:hover {
+            background: #334155;
+            color: #fff;
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.3);
+        }
+        .winamp-btn:active {
+            border: 2px solid #000;
+            border-top: 2px solid #111;
+            border-left: 2px solid #111;
+            padding-top: 1px;
+            padding-left: 1px;
+            box-shadow: none;
+        }
+        .winamp-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 8px;
+            background: #020617;
+            border: 1px solid #0ea5e9;
+            outline: none;
+            border-radius: 4px;
+            box-shadow: inset 0 0 5px rgba(0, 243, 255, 0.2);
+        }
+        .winamp-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #38bdf8;
+            border: 2px solid #fff;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.8);
+            border-radius: 50%;
+        }
+        .safe-top { padding-top: env(safe-area-inset-top); }
+        .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        @keyframes marquee { 0% { transform: translateX(100%); } 100% { transform: translateX(-200%); } }
+        @keyframes bounce { 0%, 100% { height: 3px; } 50% { height: 10px; } }
+        .animate-marquee { animation: marquee 20s linear infinite; }
+        .animate-bounce-custom { animation: bounce 0.4s infinite; }
+        .animate-bounce-custom-slow { animation: bounce 0.6s infinite; }
+        .animate-bounce-custom-fast { animation: bounce 0.3s infinite; }
+        
+        /* Media Query for very small screens */
+        @media (max-height: 600px) {
+            .winamp-lcd { height: 150px; min-height: 150px; }
+            .text-3xl { font-size: 1.5rem; line-height: 2rem; }
+        }
+        @media (max-width: 360px) {
+            .winamp-lcd { padding: 0.5rem; }
+            .text-3xl { font-size: 1.25rem; line-height: 1.75rem; }
+            .winamp-btn { font-size: 9px; padding-left: 0.5rem; padding-right: 0.5rem; }
+        }
+    </style>
+</head>
+<body>
+    <div id="app" class="flex flex-col h-[100dvh] w-full bg-[#334155] overflow-hidden">
+        <div class="safe-top bg-[#1e293b]"></div>
+
+        <div class="p-1.5 space-y-1.5 max-w-lg mx-auto w-full flex-1 flex flex-col overflow-hidden">
+            <!-- MASTER RACK WINDOW -->
+            <div class="winamp-window flex flex-col shrink-0">
+                <div class="winamp-title-bar relative flex justify-between items-center px-1">
+                    <div class="flex items-center gap-1 z-10">
+                        <div class="w-2 h-2 bg-yellow-400 rotate-45"></div>
+                        <span class="truncate tracking-widest uppercase">REVOXMIX v5.8</span>
+                    </div>
+                    
+                    <span id="clock-container" class="absolute left-1/2 -translate-x-1/2 tracking-widest uppercase whitespace-nowrap flex items-center gap-3">
+                        <span id="clock">00:00:00</span>
+                        <span id="weather" class="hidden flex items-center">
+                            <span class="opacity-40 mr-2">|</span>
+                            <span class="mr-1">ALICANTE</span>
+                            <span id="temp-value">--</span>°C
+                        </span>
+                    </span>
+
+                    <div class="flex gap-2 items-center z-10">
+                        <span id="channel-indicator" class="text-[8px] font-bold uppercase tracking-widest font-mono">CH-01</span>
+                        <div class="w-2.5 h-2.5 bg-[#ccc] border border-black/20"></div>
+                    </div>
+                </div>
+
+                <div class="p-1.5 space-y-1.5">
+                    <!-- LCD PANEL -->
+                    <div class="winamp-lcd p-2.5 flex flex-col relative min-h-[150px] h-[22vh] max-h-[200px] overflow-hidden rounded-sm shadow-[inset_0_0_30px_rgba(0,243,255,0.1)]">
+                        <!-- VU METER -->
+                        <div class="mb-2 bg-black/40 p-1.5 border border-cyan-900/50 rounded-sm shrink-0">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-[6px] text-cyan-700 font-bold uppercase tracking-[0.3em]">Stereo Signal Monitor</span>
+                                <div class="flex items-center gap-1.5">
+                                    <div id="playing-indicator" class="w-1.5 h-1.5 rounded-full bg-gray-800"></div>
+                                    <span class="text-[6px] text-[#00f3ff]/40 font-mono">PEAK-LVL</span>
+                                </div>
+                            </div>
+                            <div class="flex flex-col gap-1 w-full">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-[7px] font-mono text-cyan-900 font-bold w-3">L</span>
+                                    <div id="vu-left" class="flex gap-[1px] h-2.5 w-full bg-[#000814] p-[1px] border border-cyan-900/30 rounded-sm overflow-hidden"></div>
+                                </div>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-[7px] font-mono text-cyan-900 font-bold w-3">R</span>
+                                    <div id="vu-right" class="flex gap-[1px] h-2.5 w-full bg-[#000814] p-[1px] border border-cyan-900/30 rounded-sm overflow-hidden"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- MAIN STATION INFO -->
+                        <div class="flex flex-col flex-1 justify-center min-h-0">
+                            <div class="flex justify-between items-start">
+                                <div class="flex flex-col overflow-hidden">
+                                    <div class="mb-0.5 text-[6px] text-cyan-700 font-bold uppercase tracking-widest opacity-60">Receiving:</div>
+                                    <h1 id="current-station-name" class="text-3xl font-bold tracking-tighter text-[#00f3ff] truncate font-mono uppercase leading-tight mb-2 drop-shadow-[0_0_8px_rgba(0,243,255,0.6)]">
+                                        CARGANDO...
+                                    </h1>
+                                </div>
+                                <button id="favorite-btn" class="mt-1 p-1.5 rounded-sm border border-cyan-900 text-cyan-700">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                                </button>
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-2 border-t border-cyan-950 pt-2 mb-2">
+                                <div class="flex flex-col">
+                                    <span class="text-[6px] text-cyan-700 font-bold uppercase tracking-widest mb-0.5">Bitrate/Codec</span>
+                                    <div class="flex items-center gap-1.5">
+                                        <span id="codec-indicator" class="text-[8px] text-[#ffff00] font-mono">PCM</span>
+                                        <span id="bitrate-indicator" class="text-[8px] text-[#00f3ff] font-mono">128KBPS</span>
+                                    </div>
+                                </div>
+                                <div class="flex flex-col items-end">
+                                    <span class="text-[6px] text-cyan-700 font-bold uppercase tracking-widest mb-0.5">Stream Quality</span>
+                                    <div id="quality-container">
+                                        <span class="text-[8px] text-cyan-900 font-mono uppercase">Standard</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-auto pt-2 border-t border-cyan-950 opacity-60">
+                                <p id="current-station-desc" class="text-[9px] text-[#00f3ff] font-mono leading-none italic uppercase truncate">
+                                    ESPERANDO SELECCIÓN...
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- LOADING OVERLAY -->
+                        <div id="loading-overlay" class="absolute inset-0 bg-black/95 flex flex-col items-center justify-center z-20 hidden">
+                            <div class="w-8 h-8 border-[2px] border-t-[#00f3ff] border-gray-900 rounded-full animate-spin mb-3 shadow-[0_0_15px_rgba(0,243,255,0.4)]"></div>
+                            <span class="text-[8px] font-mono tracking-[0.4em] text-[#00f3ff] animate-pulse uppercase">Syncing Stream...</span>
+                        </div>
+                    </div>
+
+                    <!-- MARQUEE -->
+                    <div class="bg-[#0f172a] border border-cyan-900/50 h-5 flex items-center px-2 overflow-hidden rounded-sm">
+                        <div id="marquee-text" class="whitespace-nowrap animate-marquee text-[9px] text-[#00f3ff] font-mono uppercase tracking-[0.2em] opacity-80">
+                            BIENVENIDO A REVOXMIX • SELECCIONA UNA EMISORA PARA COMENZAR • 
+                        </div>
+                    </div>
+
+                    <!-- CONTROLS -->
+                    <div class="flex flex-col gap-1.5 bg-[#1e293b] p-1.5 rounded-sm border border-cyan-900/30 shadow-inner">
+                        <div class="flex items-center gap-2">
+                            <div class="flex flex-col flex-1 gap-0.5">
+                                <div class="flex justify-between text-[7px] text-cyan-700 font-bold uppercase tracking-wider">
+                                    <span>Main Gain</span>
+                                    <span id="volume-label" class="text-[#00f3ff] font-mono">80%</span>
+                                </div>
+                                <input id="volume-slider" type="range" min="0" max="1" step="0.01" value="0.8" class="winamp-slider w-full" />
+                            </div>
+                            <button id="reload-btn" class="winamp-btn w-8 h-7 text-[#00f3ff]">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path></svg>
+                            </button>
+                        </div>
+                        
+                        <div class="flex gap-1">
+                            <button id="toggle-favorites-btn" class="winamp-btn flex-1 py-1 text-[8px] font-bold">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
+                                FAVORITES
+                            </button>
+                            <button id="timer-btn" class="winamp-btn flex-1 py-1 text-[8px] font-bold">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                                TIMER
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="winamp-window flex flex-col flex-1 overflow-hidden min-h-0">
+                <div class="winamp-title-bar relative flex justify-between items-center">
+                    <div class="flex-1"></div>
+                    <span id="playlist-title" class="absolute left-1/2 -translate-x-1/2 whitespace-nowrap uppercase tracking-widest">EMISORAS DE RADIO ON-LINE</span>
+                    <div class="flex items-center gap-2 z-10">
+                        <span id="search-count" class="text-[7px] text-[#00f3ff] font-mono hidden">FOUND: 0</span>
+                    </div>
+                </div>
+                <div id="search-container" class="bg-[#020617] p-1.5 border-b border-cyan-900/30 flex items-center gap-2 hidden">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#00f3ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="opacity-50 ml-1"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                    <input id="search-input" type="text" placeholder="SEARCH STATION..." class="flex-1 bg-transparent border-none outline-none text-[#00f3ff] text-[10px] font-mono placeholder:text-cyan-900 uppercase" />
+                    <button id="close-search-btn" class="p-1 text-cyan-900 hover:text-white">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+                    </button>
+                </div>
+                <div id="playlist-container" class="flex-1 overflow-y-auto p-1 hide-scrollbar bg-[#0f172a]">
+                    <div id="station-list" class="flex flex-col gap-[1px]">
+                        <!-- Stations will be injected here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- TRANSPORT BAR -->
+            <div class="winamp-window p-3 flex justify-between items-center safe-bottom shrink-0">
+                <div class="flex gap-2 w-full">
+                    <button id="play-btn" class="winamp-btn px-4 py-3 font-bold text-[12px]">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                        PLAY
+                    </button>
+                    <button id="stop-btn" class="winamp-btn px-4 py-3 text-[12px]">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect width="18" height="18" x="3" y="3" rx="2"></rect></svg>
+                        STOP
+                    </button>
+                    <button id="search-btn" class="winamp-btn px-4 py-3 text-[12px]">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        BUSCAR
+                    </button>
+                    <button id="rec-btn" class="winamp-btn flex-1 py-3 text-[12px] border-red-900/50">
+                        <div id="rec-dot" class="w-2 h-2 rounded-full bg-red-600 mr-1 hidden animate-pulse"></div>
+                        <span id="rec-text" class="text-red-500">REC</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- RECORDING MODAL -->
+    <div id="rec-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden">
+        <div class="winamp-window w-full max-w-xs p-4 space-y-4">
+            <div class="winamp-title-bar flex justify-between">
+                <span>EXPORT RECORDING</span>
+                <button onclick="closeRecModal()" class="text-[8px]">X</button>
+            </div>
+            <div class="text-center space-y-2">
+                <div class="flex justify-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#00f3ff" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" x2="12" y1="3" y2="15"></line></svg>
+                </div>
+                <p class="text-[10px] text-cyan-400 font-mono uppercase tracking-widest">Capture Complete</p>
+                <p class="text-[8px] text-gray-500 uppercase">Select output container:</p>
+            </div>
+            <div class="flex flex-col gap-2">
+                <button id="download-mp3" class="winamp-btn py-3 text-[10px] font-bold border-cyan-400/50">DOWNLOAD .MP3 (UNIVERSAL)</button>
+                <button id="download-webm" class="winamp-btn py-3 text-[10px] font-bold">DOWNLOAD .WEBM (HQ)</button>
+                <button id="download-ogg" class="winamp-btn py-3 text-[10px] font-bold">DOWNLOAD .OGG (COMPRESSED)</button>
+            </div>
+            <p class="text-[7px] text-center text-gray-600 uppercase">Note: Format support depends on your device browser.</p>
+        </div>
+    </div>
+
+    <!-- TIMER MODAL -->
+    <div id="timer-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden">
+        <div class="winamp-window w-full max-w-xs p-4 space-y-4">
+            <div class="winamp-title-bar flex justify-between">
+                <span>SLEEP TIMER CONFIG</span>
+                <button onclick="closeTimerModal()" class="text-[8px]">X</button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button onclick="setTimer(15)" class="winamp-btn py-2 text-[10px] font-bold">15 MINS</button>
+                <button onclick="setTimer(30)" class="winamp-btn py-2 text-[10px] font-bold">30 MINS</button>
+                <button onclick="setTimer(45)" class="winamp-btn py-2 text-[10px] font-bold">45 MINS</button>
+                <button onclick="setTimer(60)" class="winamp-btn py-2 text-[10px] font-bold">60 MINS</button>
+                <button onclick="setTimer(90)" class="winamp-btn py-2 text-[10px] font-bold">90 MINS</button>
+                <button onclick="setTimer(120)" class="winamp-btn py-2 text-[10px] font-bold">120 MINS</button>
+            </div>
+            <button onclick="setTimer(null)" class="winamp-btn w-full py-2 text-[10px] font-bold text-red-500">DISABLE TIMER</button>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA ---
+        const STATIONS = [
+            { id: 'rne-radio1', name: 'Radio Nacional CV', url: 'https://rnelivestream.rtve.es/rne1/val/master.m3u8?idasset=3893537', bitrate: '128kbps', description: 'La radio de todos - RNE 1 Comunidad Valenciana', color: '#E30613' },
+            { id: 'rne-clasica', name: 'Radio Clásica', url: 'https://rtvelivestream.rtve.es/rtvesec/rne/rne_r2_main.m3u8', bitrate: '192kbps', description: 'La mejor música clásica', color: '#E30613' },
+            { id: 'rne-radio3', name: 'Radio 3', url: 'https://rtvelivestream.rtve.es/rtvesec/rne/rne_r3_main.m3u8', bitrate: '192kbps', description: 'Cultura, música y creatividad', color: '#E30613' },
+            { id: 'rne-radio5-ali', name: 'Radio 5 Alicante', url: 'https://rnelivestream.rtve.es/rne5/ali/master.m3u8?idasset=6116423', bitrate: '128kbps', description: 'Información continua las 24h - Territorio Alicante', color: '#E30613' },
+            { id: 'ser-alicante', name: 'SER ALICANTE', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/SER_ALICANTEAAC.aac', bitrate: 'AAC', description: 'Cadena SER - Alicante', color: '#333399' },
+            { id: 'cope-alicante', name: 'COPE ALICANTE', url: 'https://alicante-copesedes-rrcast.flumotion.com/copesedes/alicante.mp3', bitrate: '128kbps', description: 'Cadena COPE - Alicante', color: '#333399' },
+            { id: 'cope-alcoy', name: 'COPE ALCOY', url: 'https://server8.emitironline.com:10876/;', bitrate: '128kbps', description: 'COPE Alcoy - Estar informado', color: '#333399' },
+            { id: 'cope-denia', name: 'COPE DENIA', url: 'https://wecast-bl02.flumotion.com/copesedes/denia.mp3', bitrate: '128kbps', description: 'COPE Denia - La radio de los clásicos', color: '#333399' },
+            { id: 'cope-elche', name: 'COPE ELCHE', url: 'https://stream-159.zeno.fm/fh1dewq8pxduv', bitrate: '128kbps', description: 'COPE Elche - La radio de Elche', color: '#333399' },
+            { id: 'radio-sirena-cope', name: 'RADIO SIRENA COPE', url: 'https://str1.mediatelekom.net/proxy/radiosirena/stream', bitrate: '128kbps', description: 'Radio Sirena COPE Benidorm', color: '#333399' },
+            { id: 'ondacero-ali', name: 'ONDA CERO ALICANTE', url: 'https://atres-live.ondacero.es/live/delegaciones/oc/alicante/master.m3u8', bitrate: '128kbps', description: 'Onda Cero - Alicante', color: '#008e43' },
+            { id: 'ondacero-elche', name: 'ONDA CERO ELCHE', url: 'https://atres-live.ondacero.es/live/delegaciones/oc/elche/master.m3u8', bitrate: '128kbps', description: 'Onda Cero - Elche', color: '#008e43' },
+            { id: 'ondacero-marina-baixa', name: 'ONDA CERO MARINA BAIXA', url: 'https://atres-live.ondacero.es/live/delegaciones/oc/villajoyosa/master.m3u8', bitrate: '128kbps', description: 'Onda Cero - Marina Baixa', color: '#008e43' },
+            { id: 'ondacero-torrevieja', name: 'ONDA CERO TORREVIEJA', url: 'https://atres-live.ondacero.es/live/delegaciones/oc/torrevieja/master.m3u8', bitrate: '128kbps', description: 'Onda Cero - Torrevieja / Vega Baja', color: '#008e43' },
+            { id: 'europa-fm-marina-alta', name: 'EUROPA FM MARINA ALTA', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/EFMAAC.m3u8', bitrate: 'AAC', description: 'Europa FM - Marina Alta', color: '#008e43' },
+            { id: 'radio-marca', name: 'RADIO MARCA', url: 'http://relay.stream.enacast-cloud.com:8000/marcalinkdelegaciones256.mp3', bitrate: '256kbps', description: 'El deporte en directo', color: '#FF0000' },
+            { id: 'radio-marca-elche', name: 'RADIO MARCA ELCHE', url: 'https://directo.teleelx.es:8000/radio.mp3', bitrate: '128kbps', description: 'Radio Marca Elche - El deporte en directo', color: '#FF0000' },
+            { id: 'radio-espana', name: 'RADIO ESPAÑA', url: 'https://stream-151.zeno.fm/7ywx2u45vv8uv', bitrate: '128kbps', description: 'Emisora generalista española', color: '#FFD700' },
+            { id: 'intereconomia', name: 'RADIO INTERECONOMIA', url: 'https://streaming.intereconomia.com/siliconorg', bitrate: '128kbps', description: 'Información económica y financiera', color: '#004a99' },
+            { id: 'ser-alcoy', name: 'SER ALCOY', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/SER_ASO_ALCOYAAC.aac', bitrate: 'AAC', description: 'Cadena SER - Alcoy', color: '#333399' },
+            { id: 'ser-denia', name: 'SER DENIA', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/SER_ASO_DENIAAAC.aac', bitrate: 'AAC', description: 'Cadena SER - Denia', color: '#333399' },
+            { id: 'ser-elche', name: 'SER ELCHE', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/SER_ASO_ELCHE.mp3', bitrate: '128kbps', description: 'Cadena SER - Elche', color: '#333399' },
+            { id: 'ser-elda', name: 'SER ELDA', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/SER_ASO_ELDA.mp3', bitrate: '128kbps', description: 'Cadena SER - Elda', color: '#333399' },
+            { id: 'ser-mas-alicante', name: 'SER + ALICANTE', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/SER_MAS_ALICANTE.mp3', bitrate: '128kbps', description: 'Cadena SER Plus - Alicante', color: '#333399' },
+            { id: 'ser-mas-alcoy', name: 'SER + ALCOY', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/SER_MAS_ASO_ALCOY.mp3', bitrate: '128kbps', description: 'Cadena SER Plus - Alcoy', color: '#333399' },
+            { id: 'ser-villena', name: 'SER VILLENA', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/SER_VILLENA.mp3', bitrate: '128kbps', description: 'Cadena SER - Villena', color: '#333399' },
+            { id: 'ser-orihuela', name: 'SER ORIHUELA', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/SER_ASO_ORIHUELAAAC.aac', bitrate: 'AAC', description: 'Cadena SER - Orihuela', color: '#333399' },
+            { id: 'umh-radio', name: 'UMH RADIO', url: 'https://laradioendirecto.umh.es/;', bitrate: '128kbps', description: 'Radio de la Universidad Miguel Hernández', color: '#990000' },
+            { id: 'flamenca-alicante', name: 'FLAMENCA ALICANTE', url: 'https://stream.emisorasmusicales.net/radio/8070/laflamenca.mp3', bitrate: '128kbps', description: 'La Flamenca - El mejor flamenco', color: '#FF4500' },
+            { id: 'bikini-alicante', name: 'BIKINI ALICANTE', url: 'https://stream2.mediasector.es/bikini-alicante-BR384', bitrate: '128kbps', description: 'Bikini FM - Tu radio de verano', color: '#00CED1' },
+            { id: 'bikini-elche', name: 'BIKINI ELCHE', url: 'https://stream2.mediasector.es/bikini-elche-BR384', bitrate: '128kbps', description: 'Bikini FM - Elche', color: '#00CED1' },
+            { id: 'es-radio-elche', name: 'ES RADIO ELCHE', url: 'https://ns6.emisionlocal.com/proxy/esradioelche?mp=/stream?hash=1677669549089', bitrate: '128kbps', description: 'esRadio Elche - La radio de Libertad Digital', color: '#E30613' },
+            { id: 'es-radio-alicante', name: 'esRadio ALICANTE', url: 'https://streaming12.elitecomunicacion.es:8260/stream', bitrate: '128kbps', description: 'esRadio Alicante - La radio de Libertad Digital', color: '#E30613' },
+            { id: 'los40-benidorm', name: 'LOS40 BENIDORM', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40_ASO_BENIDORM.mp3', bitrate: '128kbps', description: 'LOS40 Benidorm - Todos los éxitos', color: '#FFD700' },
+            { id: 'los40-alicante', name: 'LOS 40 ALICANTE', url: 'https://25503.live.streamtheworld.com/LOS40_ALICANTE.mp3', bitrate: '128kbps', description: 'LOS40 Alicante - Todos los éxitos', color: '#FFD700' },
+            { id: 'cadena100-benidorm', name: 'CADENA 100 BENIDORM', url: 'https://str1.mediatelekom.net/proxy/cadena100/stream', bitrate: '128kbps', description: 'Cadena 100 Benidorm - La mejor variedad musical', color: '#333399' },
+            { id: 'radio-interior-alicante', name: 'RADIO INTERIOR ALICANTE', url: 'https://stream.zeno.fm/lcbhskuckqjtv', bitrate: '128kbps', description: 'Radio Interior - La voz de Alicante', color: '#004a99' },
+            { id: 'vega-baja-radio', name: 'VEGA BAJA RADIO', url: 'https://stream.zeno.fm/3xnvzk9dztzuv', bitrate: '128kbps', description: 'Vega Baja Radio - La voz de la comarca', color: '#004a99' },
+            { id: 'mdt-radio', name: 'MDT RADIO', url: 'https://streams1.mdtradio.com:8443/mdtweb', bitrate: '128kbps', description: 'MDT Radio - La emisora del remember', color: '#FF0000' },
+            { id: 'remember-the-music', name: 'REMEMBER THE MUSIC FM', url: 'https://eu1.lhdserver.es:9041/stream', bitrate: '128kbps', description: 'Remember The Music FM - Solo éxitos', color: '#FFD700' },
+            { id: 'hot-fm-benidorm', name: 'HOT FM BENIDORM', url: 'https://ukstream.radiohost.co.uk/listen/hot_fm_dance/radio.mp3', bitrate: '128kbps', description: 'Hot FM Benidorm - Dance & Gold', color: '#FF4500' },
+            { id: 'denia-fm', name: 'DENIA FM', url: 'https://stream.serviciospararadios.es/listen/denia_fm/deniafm.mp3', bitrate: '128kbps', description: 'Dénia FM - La radio de la Marina Alta', color: '#00CED1' },
+            { id: 'torrevieja-radio', name: 'TORREVIEJA RADIO', url: 'https://sonicpanel.globalstream.pro:10973/;', bitrate: '128kbps', description: 'Torrevieja Radio - 107.1 FM', color: '#004a99' },
+            { id: 'relax-fm', name: 'RELAX FM', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/RELAX_FM.mp3', bitrate: '128kbps', description: 'Relax FM - Tu emisora de bienestar', color: '#00CED1' },
+            { id: 'activa-fm', name: 'ACTIVA FM', url: 'https://stream.emisorasmusicales.net/radio/8000/activafm.mp3', bitrate: '128kbps', description: 'Activa FM - La radio que te activa', color: '#FF4500' },
+            { id: 'mas-activa', name: '+ ACTIVA', url: 'https://stream.emisorasmusicales.net/radio/8110/mas-activa.mp3', bitrate: '128kbps', description: '+ Activa - Más música, más energía', color: '#FF4500' },
+            { id: 'la-mega-fm', name: 'LA MEGA FM', url: 'https://stream.emisorasmusicales.net/radio/8020/lamega.mp3', bitrate: '128kbps', description: 'La Mega FM - Solo éxitos', color: '#FFD700' },
+            { id: 'muybuena', name: 'MUYBUENA ALICANTE', url: 'https://stream2.mediasector.es/muybuena-alicante-FM', bitrate: '128kbps', description: 'MuyBuena - La radio que mejor suena', color: '#FFD700' },
+            { id: 'esencia-fm', name: 'ESENCIA FM', url: 'https://stream.emisorasmusicales.net/radio/8040/esenciafm.mp3', bitrate: '128kbps', description: 'Esencia FM - La radio de tus recuerdos', color: '#00CED1' },
+            { id: 'gold-fm', name: 'GOLD FM ALTEA', url: 'https://stream2.mediasector.es/goldfm-altea-BR384', bitrate: '128kbps', description: 'Gold FM - Los mejores clásicos', color: '#FFD700' },
+            { id: 'rockstar', name: 'ROCKSTAR ALICANTE', url: 'https://stream2.mediasector.es/rockstar-alicante-BR384', bitrate: '128kbps', description: 'RockStar - Puro Rock', color: '#FF0000' },
+            { id: 'la-que-suena', name: 'LA QUE SUENA ALICANTE', url: 'https://stream.emisorasmusicales.net/listen/la_que_suena/laquesuena.mp3', bitrate: '128kbps', description: 'La Que Suena - Éxitos actuales', color: '#FF4500' },
+            { id: 'la-indie', name: 'LA INDIE', url: 'https://stream.emisorasmusicales.net/radio/8130/laindie-valencia.mp3', bitrate: '128kbps', description: 'La Indie - Música alternativa', color: '#00CED1' },
+            { id: 'motiva-fm', name: 'MOTIVA FM', url: 'https://stream.motivafm.com/listen/motiva/motiva.mp3', bitrate: '128kbps', description: 'Motiva FM - La radio que te mueve', color: '#FF4500' },
+            { id: 'corazon-fm', name: 'CORAZÓN FM', url: 'https://stream.emisorasmusicales.net/listen/corazon_fm/corazonfm.mp3', bitrate: '128kbps', description: 'Corazón FM - Música con sentimiento', color: '#FF4500' },
+            { id: 'comboi', name: 'COMBOI', url: 'https://stream.emisorasmusicales.net/listen/comboi/comboi.mp3', bitrate: '128kbps', description: 'Comboi - La radio de la fiesta', color: '#FFD700' },
+            { id: 'hallo-fm', name: 'HALLO FM', url: 'https://stream.emisorasmusicales.net/listen/hallo_fm/hallofm.mp3', bitrate: '128kbps', description: 'Hallo FM - Radio internacional', color: '#00CED1' },
+            { id: 'sol-latino', name: 'SOL LATINO', url: 'https://stream.emisorasmusicales.net/listen/sol-latino/sol-latino.mp3', bitrate: '128kbps', description: 'Sol Latino - Ritmos calientes', color: '#FFD700' },
+            { id: 'hola-pop', name: 'HOLA POP', url: 'https://stream.emisorasmusicales.net/listen/hola-pop/holapop.mp3', bitrate: '128kbps', description: 'Hola Pop - El mejor pop', color: '#FF4500' },
+            { id: 'party-fm', name: 'PARTY FM', url: 'https://stream.emisorasmusicales.net/listen/party_fm/partyfm.mp3', bitrate: '128kbps', description: 'Party FM - La fiesta no para', color: '#FF4500' },
+            { id: 'remember-radio', name: 'REMEMBER RADIO', url: 'https://sm1.streamingmovil.com:2199/proxy/webrr?mp=/WEB', bitrate: '128kbps', description: 'Remember Radio - Los clásicos del dance', color: '#FFD700' },
+            { id: 'spektra-fm', name: 'SPEKTRA FM', url: 'https://stm2.emiteonline.com:9008/spektrafm#.mp3', bitrate: '128kbps', description: 'Spektra FM - Música electrónica', color: '#FF4500' },
+            { id: 'codigo-fm', name: 'CÓDIGO FM', url: 'https://cloudstream2036.conectarhosting.com/8422/stream', bitrate: '128kbps', description: 'Código FM - Radio de baile', color: '#FFD700' },
+            { id: 'leo-radio-benidorm', name: 'LEO RADIO BENIDORM', url: 'https://stream.netservers.ovh:8443/leoradiofm.ogg', bitrate: '128kbps', description: 'LEO Radio Benidorm - La radio local', color: '#00CED1' },
+            { id: 'plaza-radio', name: 'PLAZA RADIO', url: 'https://stream1.solstreaming.com:8112/stream', bitrate: '128kbps', description: 'Plaza Radio - La voz de Valencia', color: '#333399' },
+            { id: 'radio-ibi', name: 'RADIO IBI', url: 'https://streaming.enacast.com:8000/radioibiSD.mp3', bitrate: '128kbps', description: 'Radio Ibi - La radio de tu pueblo', color: '#FF4500' },
+            { id: 'sol-fm-radio', name: 'SOL FM RADIO', url: 'https://eu1.lhdserver.es:9135/stream', bitrate: '128kbps', description: 'SOL FM Radio - 95.8 FM', color: '#FFD700' },
+            { id: 'radio-monovar', name: 'RADIO MONÓVAR', url: 'https://radioserver12.profesionalhosting.com/proxy/pkg155112/stream', bitrate: '128kbps', description: 'Radio Monóvar - La radio de Monóvar', color: '#00CED1' },
+            { id: 'xtra-fm', name: 'XTRA FM', url: 'https://stream.samibiza.com/xtrafm-noord', bitrate: '128kbps', description: 'Xtra FM - Costa Blanca', color: '#FF4500' },
+            { id: 'onda-15-radio', name: 'ONDA 15 RADIO', url: 'https://streaming12.elitecomunicacion.es:8628/stream', bitrate: '128kbps', description: 'Onda 15 Radio - Tu radio cercana', color: '#004a99' },
+            { id: 'costa-fm-alicante', name: 'COSTA FM ALICANTE', url: 'https://stream.costafm.es/listen/costafm/radio.mp3', bitrate: '128kbps', description: 'Costa FM Alicante - La radio de la costa', color: '#00CED1' },
+            { id: 'onda-azul-torrevieja', name: 'ONDA AZUL TORREVIEJA', url: 'https://usa3.lhdserver.es:8199/stream', bitrate: '128kbps', description: 'Onda Azul Torrevieja - La radio de Torrevieja', color: '#004a99' },
+            { id: 'radio-onda-15-castalla', name: 'RADIO ONDA 15 CASTALLA', url: 'https://azc.standfy.com/radio/8200/onda15', bitrate: '128kbps', description: 'Radio Onda 15 Castalla', color: '#004a99' },
+            { id: 'cassette-fm', name: 'CASSETTE FM', url: 'https://stream.costafm.es/listen/cassettefm/radio.mp3', bitrate: '128kbps', description: 'Cassette FM - Solo clásicos', color: '#FFD700' },
+            { id: 'radio-90fm', name: 'RADIO 90FM', url: 'https://stream.radio90.fm:2002/web', bitrate: '128kbps', description: 'Radio 90FM - La radio de los 90', color: '#FF4500' },
+            { id: 'radio-malibu', name: 'RADIO MALIBÚ', url: 'https://stream.costafm.es/listen/malibu_radio_102.3/radio.mp3', bitrate: '128kbps', description: 'Radio Malibú - 102.3 FM', color: '#00CED1' },
+            { id: 'litoral-fm', name: 'LITORAL FM', url: 'https://stream.emisorasmusicales.net/radio/8310/litoralfm.mp3', bitrate: '128kbps', description: 'Litoral FM - La radio de la costa', color: '#00CED1' },
+            { id: 'litoral-oro', name: 'LITORAL ORO', url: 'https://stream.emisorasmusicales.net/listen/litoral_oro/litoral-oro.mp3', bitrate: '128kbps', description: 'Litoral Oro - Los mejores clásicos', color: '#FFD700' },
+            { id: 'radio-calp', name: 'RÀDIO CALP', url: 'https://stream.emisorasmusicales.net/listen/radio-calp/radio-calp.mp3', bitrate: '128kbps', description: 'Ràdio Calp - La radio de Calp', color: '#00CED1' },
+            { id: 'onda-40-music', name: 'ONDA 40 MUSIC', url: 'https://radioonda40music.es:8000/radio.mp3', bitrate: '128kbps', description: 'Onda 40 Music - La mejor música', color: '#FF4500' },
+            { id: 'v30-radio', name: 'V30 RADIO', url: 'https://streaming12.elitecomunicacion.es:8604/stream', bitrate: '128kbps', description: 'V30 Radio - Onda Valencia', color: '#333399' },
+            { id: 'vox-uji-radio', name: 'VOX UJI RÀDIO', url: 'https://radiouji.uji.es:8443/high.mp3', bitrate: '128kbps', description: 'Vox UJI Ràdio - Universitat Jaume I', color: '#990000' },
+            { id: 'onda-amistad', name: 'ONDA AMISTAD', url: 'https://radioserver11.profesionalhosting.com/proxy/pkg64943?mp=/;', bitrate: '128kbps', description: 'Onda Amistad - Tu radio amiga', color: '#004a99' },
+            { id: 'radio-aspe', name: 'RADIO ASPE', url: 'https://streaming.enacast.com/radioaspe128.mp3', bitrate: '128kbps', description: 'Radio Aspe - La radio de Aspe', color: '#00CED1' },
+            { id: 'radio7-alcoy', name: 'RADIO 7 ALCOY', url: 'https://sonic.mediatelekom.net/8286/stream', bitrate: '128kbps', description: 'Radio 7 Alcoy - Tu radio local', color: '#FF4500' },
+            { id: 'disco-melodia-alcoy', name: 'Radio Disco Melodia Alcoy', url: 'https://sonic.mediatelekom.net/8020/;', bitrate: '128kbps', description: 'Radio Disco Melodia - Alcoy', color: '#FFD700' },
+            { id: 'radio-la-cala-benidorm', name: 'RADIO LA CALA BENIDORM', url: 'https://stream.zeno.fm/xhpe0hz8xnhvv', bitrate: '128kbps', description: 'Radio La Cala - Benidorm', color: '#00CED1' },
+            { id: 'radio-san-vicente', name: 'RADIO SAN VICENTE', url: 'https://eu1.fastcast4u.com/proxy/webmatix?mp=/1', bitrate: '128kbps', description: 'Radio San Vicente - La radio de tu ciudad', color: '#004a99' },
+            { id: 'radio-ole', name: 'RADIO OLÉ', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/RADIOLEAAC.aac', bitrate: 'AAC', description: 'Radio Olé - Lo mejor de nuestra música', color: '#FF4500' },
+            { id: 'cadena-nostalgia', name: 'CADENA NOSTALGIA', url: 'https://playerservices.streamtheworld.com/api/livestream-redirect/RADIOLEAAC.aac', bitrate: 'AAC', description: 'Cadena Nostalgia - Solo éxitos', color: '#FFD700' },
+            { id: 'la-fresca-onil', name: 'LA FRESCA ONIL', url: 'https://stream.produccionesdale.com/listen/lafresca/onil#.mp3', bitrate: '128kbps', description: 'La Fresca FM - Onil', color: '#FF4500' },
+            { id: 'costa-blanca-radio', name: 'COSTA BLANCA RADIO', url: 'http://vm133.dpmd.nl/costablancaradio_fm', bitrate: '128kbps', description: 'Costa Blanca Radio - 95.8 FM', color: '#004a99' },
+            { id: 'radio-altea', name: 'RADIO ALTEA', url: 'https://streaming.enacast.com/radioaltea128.mp3', bitrate: '128kbps', description: 'Radio Altea - La radio de Altea', color: '#00CED1' },
+            { id: 'radio-costa', name: 'RADIO COSTA', url: 'https://sonicpanel.globalstream.pro/7602/stream', bitrate: '128kbps', description: 'Radio Costa - 95.8 FM', color: '#00CED1' },
+            { id: 'tko-gold-radio', name: 'TKO GOLD RADIO', url: 'https://sp1.autopo.st/8028/stream', bitrate: '128kbps', description: 'TKO Gold Radio - Only the hits', color: '#FFD700' },
+            { id: 'radio-2000-elche', name: 'RADIO 2000 ELCHE', url: 'https://stream.zeno.fm/c2t7y49z5hhvv', bitrate: '128kbps', description: 'Radio 2000 Elche - Tu radio de siempre', color: '#FF4500' },
+            { id: 'la-veu-de-ondara', name: 'LA VEU DE ONDARA', url: 'https://streaming.enacast.com:8000/laveudondaraHD.mp3', bitrate: '128kbps', description: 'La Veu de Ondara - La radio municipal', color: '#00CED1' },
+            { id: 'radio-pego', name: 'RADIO PEGO', url: 'http://radiopego.com:8000/stream', bitrate: '128kbps', description: 'Radio Pego - La veu del teu poble', color: '#004a99' },
+            { id: 'radio-elcite-muro', name: 'RADIO EL CITE MURO DE ALCOY', url: 'https://stream.zeno.fm/y08xriibwu1vv', bitrate: '128kbps', description: 'Radio El Cite - Muro de Alcoy', color: '#FFD700' },
+            { id: 'resh-radio-alfaz', name: 'RESH RADIO ALFAZ DEL PI', url: 'https://stream.zeno.fm/gzaf75yevceuv', bitrate: '128kbps', description: 'Resh Radio - Alfaz del Pi', color: '#FF4500' },
+            { id: 'radio-del-cofrade', name: 'RADIO DEL COFRADE', url: 'https://sonic.sistemahost.es/8040/stream', bitrate: '128kbps', description: 'Radio del Cofrade - Semana Santa', color: '#333399' },
+            { id: 'radio-nature-elche', name: 'RADIO NATURE ELCHE', url: 'https://stream.zeno.fm/3ac97ysh6f0uv', bitrate: '128kbps', description: 'Radio Nature - Elche', color: '#00CED1' },
+            { id: 'tve-24h', name: 'TVE 24H', url: 'https://rtvelivestream.rtve.es/rtvesec/24h/24h_main_dvr.m3u8', bitrate: 'HLS', description: 'Canal 24 Horas - RTVE', color: '#E30613' },
+            { id: 'deluxe-fm-elche', name: 'DELUXE FM ELCHE', url: 'https://my2.radiolize.com/radio/8060/radio.mp3', bitrate: '128kbps', description: 'Deluxe FM - Elche', color: '#FFD700' },
+            { id: 'radio-disney-alcoy', name: 'RADIO DISNEY ALCOY', url: 'https://sonic.mediatelekom.net/8072/stream', bitrate: '128kbps', description: 'Radio Disney - Alcoy', color: '#FF4500' },
+            { id: 'riff-roots-radio', name: 'RIFF ROOTS RADIO ALTEA', url: 'https://a6.asurahosting.com/listen/riff__roots_radio/radio.mp3', bitrate: '128kbps', description: 'Riff Roots Radio - Altea', color: '#00CED1' }
+        ];
+
+        // --- STATE ---
+        let currentStation = STATIONS[0];
+        let isPlaying = false;
+        let volume = 0.8;
+        let favorites = JSON.parse(localStorage.getItem('revoxmix_favorites') || '[]');
+        let showFavorites = false;
+        let sleepTimer = null;
+        let sleepTimerInterval = null;
+
+        // Recording State
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let isRecording = false;
+        let searchQuery = '';
+        let streamDestination = null;
+        let pcmDataLeft = [];
+        let pcmDataRight = [];
+        let scriptProcessor = null;
+
+        // Audio Context & Visualizer
+        let audioContext = null;
+        let source = null;
+        let analyserL = null;
+        let analyserR = null;
+        let gainNode = null;
+        let hls = null;
+        const audioTag = new Audio();
+        audioTag.crossOrigin = "anonymous";
+        audioTag.setAttribute('playsinline', '');
+        audioTag.setAttribute('webkit-playsinline', '');
+        audioTag.preload = "auto";
+
+        // --- DOM ELEMENTS ---
+        const stationNameEl = document.getElementById('current-station-name');
+        const stationDescEl = document.getElementById('current-station-desc');
+        const marqueeEl = document.getElementById('marquee-text');
+        const playBtn = document.getElementById('play-btn');
+        const stopBtn = document.getElementById('stop-btn');
+        const volumeSlider = document.getElementById('volume-slider');
+        const volumeLabel = document.getElementById('volume-label');
+        const stationListEl = document.getElementById('station-list');
+        const favoriteBtn = document.getElementById('favorite-btn');
+        const toggleFavoritesBtn = document.getElementById('toggle-favorites-btn');
+        const timerBtn = document.getElementById('timer-btn');
+        const timerModal = document.getElementById('timer-modal');
+        const loadingOverlay = document.getElementById('loading-overlay');
+        const playingIndicator = document.getElementById('playing-indicator');
+        const codecIndicator = document.getElementById('codec-indicator');
+        const bitrateIndicator = document.getElementById('bitrate-indicator');
+        const channelIndicator = document.getElementById('channel-indicator');
+        const recBtn = document.getElementById('rec-btn');
+        const recDot = document.getElementById('rec-dot');
+        const recText = document.getElementById('rec-text');
+        const searchBtn = document.getElementById('search-btn');
+        const searchContainer = document.getElementById('search-container');
+        const searchInput = document.getElementById('search-input');
+        const closeSearchBtn = document.getElementById('close-search-btn');
+        const searchCount = document.getElementById('search-count');
+        const recModal = document.getElementById('rec-modal');
+        
+        // Append audio tag to DOM (required for some browsers to analyze audio)
+        audioTag.style.display = 'none';
+        document.body.appendChild(audioTag);
+
+        // --- INITIALIZATION ---
+        function init() {
+            renderStations();
+            updateStationUI();
+
+            function updateClock() {
+                const now = new Date();
+                const timeString = now.toLocaleTimeString([], { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                const clockEl = document.getElementById('clock');
+                if (clockEl) clockEl.textContent = timeString;
+            }
+
+            async function fetchWeather() {
+                try {
+                    const response = await fetch('https://api.open-meteo.com/v1/forecast?latitude=38.3452&longitude=-0.4815&current_weather=true');
+                    const data = await response.json();
+                    if (data.current_weather) {
+                        const tempValue = document.getElementById('temp-value');
+                        const weatherContainer = document.getElementById('weather');
+                        if (tempValue && weatherContainer) {
+                            tempValue.textContent = Math.round(data.current_weather.temperature);
+                            weatherContainer.classList.remove('hidden');
+                        }
+                    }
+                } catch (error) {
+                    console.error('Error fetching weather:', error);
+                }
+            }
+
+            setInterval(updateClock, 1000);
+            updateClock();
+            
+            fetchWeather();
+            setInterval(fetchWeather, 600000); // 10 mins
+            
+            // Interaction listeners to unlock audio on iOS
+            const unlocker = () => {
+                if (!audioContext) setupAudioContext();
+                
+                if (audioContext) {
+                    if (audioContext.state === 'suspended') audioContext.resume();
+                    
+                    // Play a tiny silent buffer to fully unlock
+                    try {
+                        const buffer = audioContext.createBuffer(1, 1, 22050);
+                        const node = audioContext.createBufferSource();
+                        node.buffer = buffer;
+                        node.connect(audioContext.destination);
+                        node.start(0);
+                    } catch (e) { console.warn("Unlock buffer failed", e); }
+                }
+            };
+            window.addEventListener('touchstart', unlocker, { once: true });
+            window.addEventListener('click', unlocker, { once: true });
+            window.addEventListener('touchend', unlocker, { once: true });
+
+            volumeSlider.addEventListener('input', (e) => {
+                volume = parseFloat(e.target.value);
+                audioTag.volume = volume;
+                volumeLabel.textContent = Math.round(volume * 100) + '%';
+            });
+
+            playBtn.addEventListener('click', togglePlay);
+            stopBtn.addEventListener('click', stopAudio);
+            favoriteBtn.addEventListener('click', toggleFavorite);
+            toggleFavoritesBtn.addEventListener('click', () => {
+                showFavorites = !showFavorites;
+                toggleFavoritesBtn.classList.toggle('bg-cyan-900/40', showFavorites);
+                toggleFavoritesBtn.classList.toggle('text-[#00f3ff]', showFavorites);
+                toggleFavoritesBtn.classList.toggle('border-[#00f3ff]', showFavorites);
+                document.getElementById('playlist-title').textContent = showFavorites ? 'FAVORITE CHANNELS' : 'EMISORAS DE RADIO ON-LINE';
+                renderStations();
+            });
+            timerBtn.addEventListener('click', () => timerModal.classList.remove('hidden'));
+            recBtn.addEventListener('click', toggleRecording);
+            document.getElementById('reload-btn').addEventListener('click', () => window.location.reload());
+
+            searchBtn.addEventListener('click', () => {
+                searchContainer.classList.toggle('hidden');
+                if (!searchContainer.classList.contains('hidden')) {
+                    searchInput.focus();
+                } else {
+                    searchQuery = '';
+                    searchInput.value = '';
+                    searchCount.classList.add('hidden');
+                    renderStations();
+                }
+            });
+
+            searchInput.addEventListener('input', (e) => {
+                searchQuery = e.target.value.toLowerCase();
+                renderStations();
+            });
+
+            closeSearchBtn.addEventListener('click', () => {
+                searchQuery = '';
+                searchInput.value = '';
+                searchContainer.classList.add('hidden');
+                searchCount.classList.add('hidden');
+                renderStations();
+            });
+
+            // VU Meter Setup
+            setupVUMeters();
+            requestAnimationFrame(updateVUMeters);
+        }
+
+        function setupVUMeters() {
+            const leftVu = document.getElementById('vu-left');
+            const rightVu = document.getElementById('vu-right');
+            for (let i = 0; i < 32; i++) {
+                leftVu.innerHTML += '<div class="flex-1 h-full bg-[#000814] transition-colors duration-75"></div>';
+                rightVu.innerHTML += '<div class="flex-1 h-full bg-[#000814] transition-colors duration-75"></div>';
+            }
+        }
+
+        function updateVUMeters() {
+            let levelL = 0;
+            let levelR = 0;
+
+            if (analyserL && analyserR && isPlaying) {
+                const dataL = new Uint8Array(analyserL.frequencyBinCount);
+                const dataR = new Uint8Array(analyserR.frequencyBinCount);
+                analyserL.getByteFrequencyData(dataL);
+                analyserR.getByteFrequencyData(dataR);
+
+                // Calculate average of frequencies for a more "jumpy" VU feel
+                let sumL = 0;
+                let sumR = 0;
+                // Focus on the first half of frequencies (bass/mids) for better visual beat
+                const len = Math.floor(dataL.length * 0.6);
+                for (let i = 0; i < len; i++) {
+                    sumL += dataL[i];
+                    sumR += dataR[i];
+                }
+                
+                levelL = (sumL / len) / 255 * 1.2;
+                levelR = (sumR / len) / 255 * 1.2;
+
+                // Fallback for iOS if MediaElementSource is silent due to CORS
+                // Only run if volume is above zero
+                if (levelL < 0.02 && levelR < 0.02 && isPlaying && volume > 0) {
+                    const time = Date.now() * 0.005;
+                    levelL = 0.05 + Math.abs(Math.sin(time)) * 0.15 + Math.random() * 0.03;
+                    levelR = 0.05 + Math.abs(Math.cos(time * 0.8)) * 0.15 + Math.random() * 0.03;
+                }
+
+                // Force zero if volume is zero
+                if (volume <= 0) {
+                    levelL = 0;
+                    levelR = 0;
+                }
+            }
+
+            updateBar('vu-left', levelL);
+            updateBar('vu-right', levelR);
+            requestAnimationFrame(updateVUMeters);
+        }
+
+        function updateBar(id, level) {
+            const container = document.getElementById(id);
+            const bars = container.children;
+            const segments = bars.length;
+            for (let i = 0; i < segments; i++) {
+                const isActive = (i / segments) < level;
+                const bar = bars[i];
+                if (isActive) {
+                    if (i > segments * 0.85) bar.className = "flex-1 h-full bg-red-500 shadow-[0_0_10px_#ef4444]";
+                    else if (i > segments * 0.6) bar.className = "flex-1 h-full bg-yellow-400 shadow-[0_0_10px_#facc15]";
+                    else bar.className = "flex-1 h-full bg-cyan-400 shadow-[0_0_10px_#22d3ee]";
+                } else {
+                    bar.className = "flex-1 h-full bg-[#000814]";
+                }
+            }
+        }
+
+        // --- AUDIO LOGIC ---
+        function setupAudioContext() {
+            if (audioContext) return;
+            
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            audioContext = new AudioCtx();
+            
+            gainNode = audioContext.createGain();
+            gainNode.connect(audioContext.destination);
+            
+            try {
+                // Ensure crossOrigin is set correctly
+                audioTag.crossOrigin = "anonymous";
+                source = audioContext.createMediaElementSource(audioTag);
+                
+                analyserL = audioContext.createAnalyser();
+                analyserR = audioContext.createAnalyser();
+                analyserL.fftSize = 256; // Smaller FFT for faster visual response
+                analyserR.fftSize = 256;
+                analyserL.smoothingTimeConstant = 0.5;
+                analyserR.smoothingTimeConstant = 0.5;
+                
+                const splitter = audioContext.createChannelSplitter(2);
+                streamDestination = audioContext.createMediaStreamDestination();
+                
+                source.connect(splitter);
+                splitter.connect(analyserL, 0);
+                splitter.connect(analyserR, 1);
+                
+                source.connect(gainNode);
+                source.connect(streamDestination);
+                
+                console.log("Audio pipeline initialized");
+            } catch (e) {
+                console.warn("Audio pipeline failed:", e);
+            }
+        }
+
+        function togglePlay() {
+            if (isPlaying) {
+                pauseAudio();
+            } else {
+                playAudio();
+            }
+        }
+
+        async function playAudio() {
+            try {
+                setupAudioContext();
+                if (audioContext.state === 'suspended') await audioContext.resume();
+            } catch (e) {
+                console.warn("AudioContext initialization failed (likely iOS CORS restriction):", e);
+            }
+
+            loadingOverlay.classList.remove('hidden');
+            
+            const url = currentStation.url;
+            
+            // Reset error handler to avoid persistent alerts
+            audioTag.onerror = (e) => {
+                if (!audioTag.src || audioTag.src === window.location.href || audioTag.src === "") return;
+                
+                loadingOverlay.classList.add('hidden');
+                console.error("Audio Error:", e);
+                if (isPlaying || !loadingOverlay.classList.contains('hidden')) {
+                    alert("Error al cargar el streaming. Es posible que la emisora esté fuera de servicio temporalmente o bloqueada por el navegador.");
+                }
+                stopAudio();
+            };
+
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+
+            if (url.includes('.m3u8')) {
+                // Try Hls.js first even on iOS to get modulation data via MSE if possible
+                if (Hls.isSupported()) {
+                    if (hls) hls.destroy();
+                    hls = new Hls({
+                        enableWorker: true,
+                        lowLatencyMode: true,
+                        backBufferLength: 60,
+                        // Force anonymous crossOrigin for fragments
+                        xhrSetup: (xhr) => {
+                            xhr.withCredentials = false;
+                        }
+                    });
+                    hls.loadSource(url);
+                    hls.attachMedia(audioTag);
+                    hls.on(Hls.Events.MANIFEST_PARSED, () => {
+                        audioTag.play().catch(err => console.error("Hls.js Play failed:", err));
+                    });
+                } else if (audioTag.canPlayType('application/vnd.apple.mpegurl')) {
+                    // Fallback to native HLS (analyser might be silent here if CORS headers are missing)
+                    if (hls) { hls.destroy(); hls = null; }
+                    audioTag.src = url;
+                    audioTag.play().catch(err => console.error("Native iOS Play failed:", err));
+                }
+                codecIndicator.textContent = 'HLS';
+            } else {
+                if (hls) { hls.destroy(); hls = null; }
+                audioTag.src = url;
+                audioTag.play().catch(err => console.error("Direct Play failed:", err));
+                codecIndicator.textContent = 'MP3/AAC';
+            }
+
+            audioTag.onplaying = () => {
+                isPlaying = true;
+                loadingOverlay.classList.add('hidden');
+                updateUI();
+            };
+        }
+
+        function pauseAudio() {
+            audioTag.pause();
+            isPlaying = false;
+            updateUI();
+        }
+
+        function stopAudio() {
+            // Disable error handler before stopping to prevent "src empty" error
+            const oldError = audioTag.onerror;
+            audioTag.onerror = null;
+            
+            audioTag.pause();
+            audioTag.src = "";
+            audioTag.load(); // Force reset
+            
+            if (hls) { hls.destroy(); hls = null; }
+            isPlaying = false;
+            updateUI();
+            
+            // Restore error handler after a short delay
+            setTimeout(() => {
+                audioTag.onerror = oldError;
+            }, 100);
+        }
+
+        // --- UI UPDATES ---
+        function updateUI() {
+            playBtn.innerHTML = isPlaying 
+                ? '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect width="4" height="16" x="6" y="4"></rect><rect width="4" height="16" x="14" y="4"></rect></svg> PAUSE'
+                : '<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg> PLAY';
+            
+            playBtn.classList.toggle('bg-cyan-900/40', isPlaying);
+            playBtn.classList.toggle('text-[#00f3ff]', isPlaying);
+            playBtn.classList.toggle('border-[#00f3ff]', isPlaying);
+            
+            playingIndicator.classList.toggle('bg-[#00f3ff]', isPlaying);
+            playingIndicator.classList.toggle('shadow-[0_0_8px_#00f3ff]', isPlaying);
+            playingIndicator.classList.toggle('bg-gray-800', !isPlaying);
+
+            renderStations();
+        }
+
+        function updateStationUI() {
+            stationNameEl.textContent = currentStation.name;
+            stationDescEl.textContent = currentStation.description;
+            bitrateIndicator.textContent = currentStation.bitrate.toUpperCase();
+            marqueeEl.textContent = `${currentStation.name} • ${currentStation.bitrate} • ${currentStation.description} • HI-FIDELITY AUDIO FLOW • `;
+            
+            const index = STATIONS.findIndex(s => s.id === currentStation.id);
+            channelIndicator.textContent = `CH-${(index + 1).toString().padStart(2, '0')}`;
+
+            const isFav = favorites.some(f => f.id === currentStation.id);
+            favoriteBtn.classList.toggle('text-yellow-400', isFav);
+            favoriteBtn.classList.toggle('border-yellow-400', isFav);
+            favoriteBtn.classList.toggle('text-cyan-700', !isFav);
+            favoriteBtn.classList.toggle('border-cyan-900', !isFav);
+        }
+
+        function renderStations() {
+            const list = showFavorites ? favorites : STATIONS;
+            const filteredList = list.filter(s => {
+                const name = s.name.toLowerCase();
+                const desc = s.description.toLowerCase();
+                return name.includes(searchQuery) || desc.includes(searchQuery);
+            });
+
+            if (searchQuery) {
+                searchCount.textContent = `FOUND: ${filteredList.length}`;
+                searchCount.classList.remove('hidden');
+            } else {
+                searchCount.classList.add('hidden');
+            }
+
+            stationListEl.innerHTML = '';
+            filteredList.forEach((station, index) => {
+                const isActive = currentStation.id === station.id;
+                const isFav = favorites.some(f => f.id === station.id);
+                
+                const item = document.createElement('div');
+                item.className = `flex items-center h-14 cursor-pointer border-y px-3 gap-3 transition-all ${
+                    isActive 
+                        ? 'bg-cyan-900/40 border-[#00f3ff] text-[#00f3ff] z-10 shadow-[inset_0_0_10px_rgba(0,243,255,0.1)]' 
+                        : 'bg-[#0f172a] border-transparent hover:bg-[#1e293b] text-slate-400'
+                }`;
+                
+                item.innerHTML = `
+                    <span class="text-[10px] font-mono w-5 ${isActive ? 'opacity-100 font-bold' : 'opacity-50'}">
+                        ${(index + 1).toString().padStart(2, '0')}
+                    </span>
+                    <div class="flex-1 flex flex-col justify-center overflow-hidden">
+                        <span class="text-sm font-black truncate tracking-tight uppercase font-mono drop-shadow-[0_0_5px_rgba(0,243,255,0.3)]">${station.name}</span>
+                        <span class="text-[8px] truncate italic uppercase opacity-40">${station.description}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button class="fav-star p-1.5 rounded-sm transition-all ${isFav ? 'text-yellow-400' : 'text-cyan-900 opacity-30 hover:opacity-100'}">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                        </button>
+                    </div>
+                    ${isActive && isPlaying ? `
+                        <div class="flex gap-[1.5px] items-end h-3 pr-1">
+                            <div class="w-1 bg-[#00f3ff] h-full animate-bounce-custom shadow-[0_0_5px_#00f3ff]"></div>
+                            <div class="w-1 bg-[#00f3ff] h-2/3 animate-bounce-custom-slow shadow-[0_0_5px_#00f3ff]"></div>
+                            <div class="w-1 bg-[#00f3ff] h-full animate-bounce-custom-fast shadow-[0_0_5px_#00f3ff]"></div>
+                        </div>
+                    ` : ''}
+                `;
+
+                item.addEventListener('click', (e) => {
+                    if (e.target.closest('.fav-star')) {
+                        toggleFavoriteStation(station);
+                    } else {
+                        selectStation(station);
+                    }
+                });
+                stationListEl.appendChild(item);
+            });
+        }
+
+        function selectStation(station) {
+            currentStation = station;
+            updateStationUI();
+            stopAudio();
+            playAudio();
+        }
+
+        // --- FAVORITES ---
+        function toggleFavorite() {
+            toggleFavoriteStation(currentStation);
+        }
+
+        function toggleFavoriteStation(station) {
+            const index = favorites.findIndex(f => f.id === station.id);
+            if (index > -1) {
+                favorites.splice(index, 1);
+            } else {
+                favorites.push(station);
+            }
+            localStorage.setItem('revoxmix_favorites', JSON.stringify(favorites));
+            updateStationUI();
+            renderStations();
+        }
+
+        // --- TIMER ---
+        function setTimer(mins) {
+            if (sleepTimerInterval) clearInterval(sleepTimerInterval);
+            if (mins === null) {
+                sleepTimer = null;
+                timerBtn.classList.remove('text-[#ffff00]', 'border-[#ffff00]');
+                timerBtn.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> TIMER';
+            } else {
+                sleepTimer = mins;
+                timerBtn.classList.add('text-[#ffff00]', 'border-[#ffff00]');
+                timerBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> TIMER (${sleepTimer}M)`;
+                
+                sleepTimerInterval = setInterval(() => {
+                    sleepTimer--;
+                    if (sleepTimer <= 0) {
+                        stopAudio();
+                        setTimer(null);
+                    } else {
+                        timerBtn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg> TIMER (${sleepTimer}M)`;
+                    }
+                }, 60000);
+            }
+            closeTimerModal();
+        }
+
+        function closeTimerModal() {
+            timerModal.classList.add('hidden');
+        }
+
+        // --- RECORDING LOGIC ---
+        function toggleRecording() {
+            if (!isPlaying) {
+                alert("Debes estar reproduciendo una emisora para grabar.");
+                return;
+            }
+
+            if (isRecording) {
+                stopRecording();
+            } else {
+                startRecording();
+            }
+        }
+
+        function startRecording() {
+            recordedChunks = [];
+            pcmDataLeft = [];
+            pcmDataRight = [];
+            
+            // Ensure context is active for recording
+            if (audioContext && audioContext.state === 'suspended') {
+                audioContext.resume();
+            }
+
+            // Setup PCM capture for MP3 (This is more reliable on iOS/Safari)
+            try {
+                // Use a larger buffer for iOS stability
+                scriptProcessor = audioContext.createScriptProcessor(8192, 2, 2);
+                scriptProcessor.onaudioprocess = (e) => {
+                    if (!isRecording) return;
+                    const left = e.inputBuffer.getChannelData(0);
+                    const right = e.inputBuffer.getChannelData(1);
+                    
+                    // Check if we are getting real data
+                    let hasSignal = false;
+                    for(let i=0; i<100; i++) if(Math.abs(left[i]) > 0) { hasSignal = true; break; }
+                    
+                    // If silent (CORS block), we can't do much client-side without a proxy
+                    // but we'll keep recording what we get.
+                    pcmDataLeft.push(new Float32Array(left));
+                    pcmDataRight.push(new Float32Array(right));
+                };
+                
+                if (source) {
+                    source.connect(scriptProcessor);
+                    scriptProcessor.connect(audioContext.destination);
+                }
+            } catch (e) {
+                console.error("ScriptProcessor failed:", e);
+            }
+
+            try {
+                // MediaRecorder might fail on iOS if the stream is not "live" or CORS restricted
+                const options = { mimeType: 'audio/webm;codecs=opus' };
+                mediaRecorder = new MediaRecorder(streamDestination.stream, options);
+            } catch (e) {
+                console.warn("WebM/MediaRecorder failed, falling back to basic MediaRecorder", e);
+                try {
+                    mediaRecorder = new MediaRecorder(streamDestination.stream);
+                } catch (e2) {
+                    mediaRecorder = {
+                        state: 'inactive',
+                        start: () => { mediaRecorder.state = 'recording'; },
+                        stop: () => { 
+                            mediaRecorder.state = 'inactive';
+                            if (mediaRecorder.onstop) mediaRecorder.onstop();
+                        },
+                        mimeType: 'audio/wav'
+                    };
+                }
+            }
+
+            if (mediaRecorder.ondataavailable !== undefined) {
+                mediaRecorder.ondataavailable = (event) => {
+                    if (event.data.size > 0) {
+                        recordedChunks.push(event.data);
+                    }
+                };
+            }
+
+            mediaRecorder.onstop = () => {
+                if (scriptProcessor) {
+                    scriptProcessor.disconnect();
+                    scriptProcessor = null;
+                }
+                
+                // Check if we actually recorded something
+                const totalSamples = pcmDataLeft.reduce((acc, curr) => acc + curr.length, 0);
+                if (totalSamples === 0) {
+                    alert("Aviso: La grabación parece estar vacía. Esto suele ocurrir en iOS debido a restricciones de seguridad (CORS) de la emisora. Intenta con otra emisora como RNE.");
+                }
+                
+                recModal.classList.remove('hidden');
+                setupDownloadButtons();
+            };
+
+            // Start with a timeslice for better iOS support
+            if (typeof mediaRecorder.start === 'function') {
+                mediaRecorder.start(1000);
+            }
+            
+            isRecording = true;
+            recDot.classList.remove('hidden');
+            recText.textContent = "STOP REC";
+            recBtn.classList.add('bg-red-900/20', 'border-red-500');
+        }
+
+        function stopRecording() {
+            isRecording = false;
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+            }
+            recDot.classList.add('hidden');
+            recText.textContent = "REC";
+            recBtn.classList.remove('bg-red-900/20', 'border-red-500');
+        }
+
+        function setupDownloadButtons() {
+            const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+            const filename = `ReVoxMix_Rec_${currentStation.name}_${timestamp}`;
+
+            // WEBM/OGG buttons only if we have chunks
+            const webmBtn = document.getElementById('download-webm');
+            const oggBtn = document.getElementById('download-ogg');
+
+            if (recordedChunks.length > 0) {
+                const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType });
+                const webmUrl = URL.createObjectURL(blob);
+                
+                webmBtn.classList.remove('opacity-50', 'pointer-events-none');
+                oggBtn.classList.remove('opacity-50', 'pointer-events-none');
+                
+                webmBtn.onclick = () => downloadFile(webmUrl, `${filename}.webm`);
+                oggBtn.onclick = () => downloadFile(webmUrl, `${filename}.ogg`);
+            } else {
+                // If no chunks (iOS Safari often), disable these but keep MP3 as it uses PCM data
+                webmBtn.classList.add('opacity-50', 'pointer-events-none');
+                oggBtn.classList.add('opacity-50', 'pointer-events-none');
+            }
+
+            document.getElementById('download-mp3').onclick = () => {
+                encodeMP3(filename);
+            };
+        }
+
+        function encodeMP3(filename) {
+            const btn = document.getElementById('download-mp3');
+            const originalText = btn.textContent;
+            btn.textContent = "ENCODING MP3...";
+            btn.disabled = true;
+
+            setTimeout(() => {
+                try {
+                    const mp3encoder = new lamejs.Mp3Encoder(2, audioContext.sampleRate, 128);
+                    const mp3Data = [];
+                    
+                    // Flatten PCM data
+                    const left = flattenArray(pcmDataLeft);
+                    const right = flattenArray(pcmDataRight);
+                    
+                    // Convert to Int16
+                    const leftInt16 = convertFloat32ToInt16(left);
+                    const rightInt16 = convertFloat32ToInt16(right);
+                    
+                    const sampleBlockSize = 1152;
+                    for (let i = 0; i < leftInt16.length; i += sampleBlockSize) {
+                        const leftChunk = leftInt16.subarray(i, i + sampleBlockSize);
+                        const rightChunk = rightInt16.subarray(i, i + sampleBlockSize);
+                        const mp3buf = mp3encoder.encodeBuffer(leftChunk, rightChunk);
+                        if (mp3buf.length > 0) mp3Data.push(mp3buf);
+                    }
+                    
+                    const mp3buf = mp3encoder.flush();
+                    if (mp3buf.length > 0) mp3Data.push(mp3buf);
+                    
+                    const blob = new Blob(mp3Data, { type: 'audio/mp3' });
+                    const url = URL.createObjectURL(blob);
+                    downloadFile(url, `${filename}.mp3`);
+                } catch (e) {
+                    console.error("MP3 Encoding error", e);
+                    alert("Error al codificar MP3. Prueba con WEBM.");
+                } finally {
+                    btn.textContent = originalText;
+                    btn.disabled = false;
+                }
+            }, 100);
+        }
+
+        function flattenArray(channelData) {
+            const result = new Float32Array(channelData.reduce((acc, curr) => acc + curr.length, 0));
+            let offset = 0;
+            for (const chunk of channelData) {
+                result.set(chunk, offset);
+                offset += chunk.length;
+            }
+            return result;
+        }
+
+        function convertFloat32ToInt16(buffer) {
+            const l = buffer.length;
+            const buf = new Int16Array(l);
+            for (let i = 0; i < l; i++) {
+                buf[i] = Math.min(1, Math.max(-1, buffer[i])) * 0x7FFF;
+            }
+            return buf;
+        }
+
+        function downloadFile(url, name) {
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = name;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            closeRecModal();
+        }
+
+        function closeRecModal() {
+            recModal.classList.add('hidden');
+        }
+
+        // --- START ---
+        init();
+    </script>
+</body>
+</html>
